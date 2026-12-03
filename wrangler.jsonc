@@ -1,0 +1,9 @@
+{
+  "name": "tausec",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "routes": [
+    { "pattern": "tausec.org", "custom_domain": true },
+    { "pattern": "www.tausec.org", "custom_domain": true }
+  ]
+}

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAU_SECURITY</title>
+<meta name="description" content="Tau Security. si vis pacem, para bellum.">
+<meta property="og:title" content="TAU_SECURITY">
+<meta property="og:description" content="si vis pacem, para bellum">
+<meta property="og:image" content="https://tausec.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f1914">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 514 560'%3E%3Cpath d='M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z' fill='%233ee08a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1f1914; --ink:#e9e0cb; --dim:#6f6253; --faint:#3a3029;
+  --g:#3ee08a; --g-dim:#1d5a3a; --crt:#0d1a13;
+  --paper:#ebe3d0; --bar:#d6e2c6; --pink:#2a221c; --pdim:#9a8f80;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink);font:15px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;scroll-behavior:smooth}
+a{color:inherit}
+::selection{background:var(--g);color:var(--bg)}
+.u{color:var(--g)}
+
+/* hexdump wallpaper */
+#hex{position:fixed;inset:0;overflow:hidden;white-space:pre;font-size:12px;line-height:1.55;color:var(--ink);opacity:.07;
+  pointer-events:none;padding:24px;user-select:none;
+  -webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
+
+header{position:relative;min-height:100svh;display:grid;place-items:center;padding:56px 20px 80px}
+.crt{position:relative;width:min(560px,92vw);aspect-ratio:1/1.02;border-radius:44px;background:
+  radial-gradient(ellipse at 50% 45%,#13261b 0%,var(--crt) 70%);
+  box-shadow:0 0 0 6px #141009,0 0 0 7px #2b231c,inset 0 0 80px #000c,0 30px 80px #000a;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 2px,#0004 2px 3px),repeating-linear-gradient(90deg,transparent 0 80px,#3ee08a05 80px 81px)}
+.crt.flash{animation:flash .9s}
+@keyframes flash{0%{background:#3ee08a}100%{}}
+.tau{width:56%;overflow:visible;filter:drop-shadow(0 0 4px var(--g)) drop-shadow(0 0 14px #3ee08a66)}
+.tau path{fill:#3ee08a0c;stroke:var(--g);stroke-width:4;stroke-linejoin:round;
+  stroke-dasharray:2400;stroke-dashoffset:2400;animation:draw 2.4s .2s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cursor{fill:var(--g);animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.dsky{display:flex;gap:9%;width:78%;justify-content:space-between}
+.reg{display:flex;flex-direction:column;gap:6px;color:#3ee08a99;font-size:12px;letter-spacing:.25em;font-weight:700}
+.reg svg{height:54px;width:auto;filter:drop-shadow(0 0 5px #3ee08acc)}
+.seg{fill:#3ee08a12}.seg.on{fill:var(--g)}
+.reg.flash svg{animation:blink .8s steps(1) infinite}
+.crt small{color:#3ee08a77;font-size:11px;letter-spacing:.06em}
+.pro{position:absolute;bottom:-34px;left:50%;translate:-50% 0;margin-top:16px;
+  background:none;border:1px solid var(--dim);color:var(--ink);font:inherit;font-size:12px;letter-spacing:.3em;padding:12px 22px;cursor:pointer}
+.pro:hover,.pro:focus-visible{border-color:var(--g);color:var(--g);outline:none}
+.wrap-crt{position:relative}
+.corner{position:absolute;bottom:22px;font-size:13px}
+.corner.l{left:28px;font-weight:800;letter-spacing:.04em}.corner.r{right:28px;color:var(--dim)}
+
+section{position:relative;padding:110px 20px}
+h2{font-size:12px;letter-spacing:.3em;color:var(--dim);font-weight:400;margin:0 auto 26px;max-width:960px}
+
+/* greenbar */
+.paper{max-width:960px;margin:auto;background:var(--paper);color:var(--pink);position:relative;padding:38px 0 26px;
+  box-shadow:0 30px 60px #0008;font-size:clamp(10px,1.45vw,14px);line-height:1.6em}
+.paper::before,.paper::after{content:"";position:absolute;top:0;bottom:0;width:7%;
+  background:radial-gradient(circle,var(--bg) 0 32%,transparent 34%) center top/100% 4.8em repeat-y;
+  border-right:1px dashed #c9bfa9}
+.paper::before{left:0}.paper::after{right:0;border-right:0;border-left:1px dashed #c9bfa9}
+.listing{margin:0 7%;white-space:pre;overflow-x:auto;
+  background:repeating-linear-gradient(var(--bar) 0 4.8em,transparent 4.8em 9.6em)}
+.listing>div{padding-left:2ch}
+.listing .n{color:var(--pdim);margin-right:2ch}
+.listing .c{color:var(--pdim)}
+.listing b{font-weight:800}
+.listing a{text-decoration:none;font-weight:800;border-bottom:2px solid var(--g)}
+.listing a:hover{background:var(--g)}
+.paper .foot{display:flex;flex-wrap:wrap;gap:4px 2ch;justify-content:space-between;margin:18px 7% 0;padding:0 2ch;font-size:13px}
+.paper .foot span:last-child{color:var(--pdim)}
+
+/* core rope */
+#rope{background:
+  radial-gradient(circle,transparent 0 3px,#3a302988 3px 4.5px,transparent 5px) 0 0/17px 17px}
+.rope{max-width:960px;margin:auto;background:#1f1914ee;border:1px solid var(--faint);padding:26px 28px}
+.rope ol{list-style:none;padding:0;display:grid;gap:2px}
+.rope li a{display:grid;grid-template-columns:5ch 4ch minmax(12ch,22ch) 1fr auto;gap:2ch;padding:9px 10px;text-decoration:none;align-items:baseline}
+.rope li a:hover{background:#2a221c}
+.rope li a:hover .nm{color:var(--g)}
+.rope .ad{color:var(--dim)}.rope .op{color:var(--g)}
+.rope .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rope .ds{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rope .st{color:var(--dim);font-size:12px}
+.rope .meta{display:flex;flex-wrap:wrap;gap:10px 2ch;justify-content:space-between;margin-top:20px;color:var(--dim);font-size:12px}
+.lit{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);margin-right:8px}
+
+/* punch card */
+#card{padding-bottom:60px}
+.card{max-width:1000px;margin:auto;background:var(--paper);color:var(--pdim);position:relative;
+  clip-path:polygon(3.2% 0,100% 0,100% 100%,0 100%,0 6%);padding:2.2% 2.2% 1.6%;font-size:clamp(5px,.9vw,9px);box-shadow:0 30px 60px #0008}
+.card .print{color:var(--pink);font-weight:700;font-size:1.25em;height:1.8em;display:grid;grid-template-columns:repeat(80,1fr);text-align:center}.card .print i{font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(80,1fr);row-gap:.55em;text-align:center}
+.grid i{font-style:normal;line-height:1.5em}
+.grid i.h{background:var(--pink);color:transparent;border-radius:1px}
+.grid i.z{visibility:hidden}
+.stamp{position:absolute;right:5%;top:12%;height:78%;rotate:-6deg;opacity:.85;mix-blend-mode:multiply}
+.under{max-width:1000px;margin:26px auto 0;display:flex;justify-content:space-between;font-size:13px;gap:20px;flex-wrap:wrap}
+.under span:last-child{color:var(--dim)}
+
+@media (max-width:640px){
+  .rope li a{grid-template-columns:4ch 1fr auto}.rope .ad,.rope .ds{display:none}
+  .corner{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.tau path{stroke-dashoffset:0}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="hex" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap-crt">
+    <div class="crt" id="crt">
+      <svg class="tau" viewBox="-10 -10 600 540" role="img" aria-label="Tau">
+        <path d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z"/>
+        <rect class="cursor" x="388" y="460" width="112" height="58"/>
+      </svg>
+      <div class="dsky">
+        <div class="reg" id="prog">PROG</div>
+        <div class="reg" id="verb">VERB</div>
+        <div class="reg" id="noun">NOUN</div>
+      </div>
+      <small>BURNBABY&nbsp;&nbsp;TC&nbsp;&nbsp;PHASCHNG&nbsp;&nbsp;&nbsp;# GROUP 4 RESTARTS HERE</small>
+    </div>
+    <button class="pro" id="pro" title="Proceed (Enter)">PRO</button>
+  </div>
+  <span class="corner l">TAU<span class="u">_</span>SECURITY</span>
+  <span class="corner r">si vis pacem, para bellum</span>
+</header>
+
+<section id="listing">
+  <h2>LISTING / PAGE 731</h2>
+  <div class="paper">
+    <div class="listing" id="lst"></div>
+    <div class="foot"><span><b>TAU<span class="u">_</span>SECURITY</b></span><span>LUMINARY 1A / BUILD 099 / PAGE 731</span></div>
+  </div>
+</section>
+
+<section id="rope">
+  <h2>CORE ROPE / BANK 36 / GITHUB</h2>
+  <div class="rope">
+    <ol id="repos"><li class="st">&nbsp;# READING ROPE...</li></ol>
+    <div class="meta"><span><span class="lit"></span><a id="gh" href="#">github</a></span><span>WOVEN BY HAND. TAG A REPO <span class="u">tausec</span> TO THREAD IT IN.</span></div>
+  </div>
+</section>
+
+<section id="card">
+  <div class="card" aria-label="Punch card reading SI VIS PACEM, PARA BELLUM">
+    <div class="print" id="cardtxt"></div>
+    <div class="grid" id="holes"></div>
+    <svg class="stamp" viewBox="-60 -40 600 640" aria-hidden="true">
+      <rect x="-40" y="-25" width="560" height="610" rx="40" fill="none" stroke="#3ee08a" stroke-width="16"/>
+      <path transform="translate(30 20) scale(.9)" d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z" fill="#3ee08a"/>
+      <text x="240" y="545" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="800" font-size="64" fill="#3ee08a">TAU_SECURITY</text>
+    </svg>
+  </div>
+  <div class="under"><b>IBM 029 / LUMINARY 1A BUILD 099</b><span>tausec.org</span></div>
+</section>
+
+<script>
+// GitHub org whose repos tagged with the `tausec` topic show up in the rope.
+const OWNER = 'tau-security';
+
+// Luminary 1A, BURN_BABY_BURN--MASTER_IGNITION_ROUTINE.agc (NASA / MIT IL, public domain)
+const AGC = `# BURN, BABY, BURN -- MASTER IGNITION ROUTINE
+
+		BANK	36
+		SETLOC	P40S
+		BANK
+		EBANK=	WHICH
+		COUNT*	$$/P40
+
+# THE MASTER IGNITION ROUTINE IS DESIGNED FOR USE BY THE FOLLOWING LEM PROGRAMS:  P12, P40, P42, P61, P63.
+# IT PERFORMS ALL FUNCTIONS IMMEDIATELY ASSOCIATED WITH APS OR DPS IGNITION:  IN PARTICULAR, EVERYTHING LYING
+# BETWEEN THE PRE-IGNITION TIME CHECK -- ARE WE WITHIN 45 SECONDS OF TIG? -- AND TIG + 26 SECONDS, WHEN DPS
+# PROGRAMS THROTTLE UP.
+#
+# VARIATIONS AMONG PROGRAMS ARE ACCOMODATED BY MEANS OF TABLES CONTAINING CONSTANTS (FOR AVEGEXIT, FOR
+# WAITLIST, FOR PINBALL) AND TCF INSTRUCTIONS.  USERS PLACE THE ADRES OF THE HEAD OF THE APPROPRIATE TABLE
+# (OF P61TABLE FOR P61LM, FOR EXAMPLE) IN ERASABLE REGISTER \`WHICH' (E4).  THE IGNITION ROUTINE THEN INDEXES BY
+# WHICH TO OBTAIN OR EXECUTE THE PROPER TABLE ENTRY.  THE IGNITION ROUTINE IS INITIATED BY A TCF BURNBABY,
+# THROUGH BANKJUMP IF NECESSARY.  THERE IS NO RETURN.
+#
+# THE MASTER IGNITION ROUTINE WAS CONCEIVED AND EXECUTED, AND (NOTA BENE) IS MAINTAINED BY ADLER AND EYLES.
+#
+#				HONI SOIT QUI MAL Y PENSE
+#
+#			TABLES FOR THE IGNITION ROUTINE
+#
+#				NOLI SE TANGERE
+
+P12TABLE	VN	0674		# (0)
+		TCF	ULLGNOT		# (1)
+		TCF	COMFAIL3	# (2)
+		TCF	GOCUTOFF	# (3)
+		TCF	TASKOVER	# (4)
+		TCF	P12SPOT		# (5)
+		DEC	0		# (6)		NO ULLAGE
+		EBANK=	WHICH
+		2CADR	SERVEXIT	# (7)
+		TCF	DISPCHNG	# (11)
+		TCF	WAITABIT	# (12)
+		TCF	P12IGN		# (13)
+`;
+
+// ---- hexdump wallpaper (real bytes of the routine above) ----
+{
+  const b = [...AGC.replace(/\t/g,' ')].map(c => c.charCodeAt(0)), out = [];
+  for (let o = 0x7f8, i = 0; out.length < 140; o += 24, i = (i + 24) % b.length) {
+    const row = Array.from({length:24}, (_, k) => b[(i + k) % b.length]);
+    let hex = ''; for (let k = 0; k < 24; k += 2) hex += row[k].toString(16).padStart(2,'0') + row[k+1].toString(16).padStart(2,'0') + ' ';
+    out.push(o.toString(16).padStart(8,'0') + ': ' + hex + ' ' + row.map(c => c === 10 ? '.' : String.fromCharCode(c)).join(''));
+  }
+  document.getElementById('hex').textContent = out.join('\n');
+}
+
+// ---- DSKY seven-segment registers ----
+const SEGS = {a:[6,0,28,6],b:[34,5,6,28],c:[34,37,6,28],d:[6,64,28,6],e:[0,37,6,28],f:[0,5,6,28],g:[6,32,28,6]};
+const DIG = {0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg',' ':''};
+const digit = (d, x) => Object.entries(SEGS).map(([s,[sx,sy,w,h]]) =>
+  `<rect class="seg${DIG[d].includes(s)?' on':''}" x="${x+sx}" y="${sy}" width="${w}" height="${h}" rx="2.5"/>`).join('');
+function show(id, v, flash){
+  const el = document.getElementById(id);
+  el.classList.toggle('flash', !!flash);
+  el.innerHTML = id.toUpperCase() + `<svg viewBox="0 0 92 70">${digit(v[0],0)+digit(v[1],52)}</svg>`;
+}
+function dsky(p, v, n, flash){ show('prog',p); show('verb',v,flash); show('noun',n,flash); }
+
+// P63 braking phase, then the V99 N40 "please perform engine ignition" request waiting on PRO
+dsky('63','06','63');
+let armed = false;
+setTimeout(() => { dsky('63','99','40',true); armed = true; }, 2600);
+
+function proceed(){
+  const crt = document.getElementById('crt');
+  crt.classList.remove('flash'); void crt.offsetWidth; crt.classList.add('flash');
+  dsky('63','06','63');
+  if (armed) document.getElementById('listing').scrollIntoView();
+  armed = false;
+  setTimeout(() => { dsky('63','99','40',true); armed = true; }, 6000);
+}
+document.getElementById('pro').onclick = proceed;
+
+// keyboard: Enter = PRO, type V35E for the lamp test
+let keys = '';
+addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement === document.body) proceed();
+  keys = (keys + e.key.toUpperCase()).slice(-4);
+  if (keys === 'V35E') { dsky('88','88','88',true); setTimeout(() => dsky('63','99','40',true), 5000); }
+});
+
+// ---- greenbar listing ----
+{
+  const gh = `https://github.com/${OWNER}`;
+  const L = [
+    ['c','# TAU_SECURITY -- MASTER LISTING'],
+    ['',''],
+    ['','               BANK    01'],
+    ['','               SETLOC  TAUSEC.ORG'],
+    ['','               EBANK=  WHICH'],
+    ['',''],
+    ['c','# ############################################################'],
+    ['c','# <b>SECURITY RESEARCH, TOOLING, AND THE WRITE-UPS THAT COME AFTER.</b>'],
+    ['c','# <b>WE BUILD SMALL THINGS, TAKE THEM APART, AND PUBLISH WHAT WE FIND.</b>'],
+    ['c','# ############################################################'],
+    ['c','#'],
+    ['c','#                  SI VIS PACEM, PARA BELLUM'],
+    ['c','#'],
+    ['',''],
+    ['', `TAUTABLE       VN      0099        # (0)`],
+    ['', `               TCF     <a href="#rope">ROPE</a>        # (1)   WHAT WE'VE WOVEN`],
+    ['', `               TCF     <a href="${gh}">GITHUB</a>      # (2)   ${gh.replace('https://','')}`],
+    ['', `               TCF     <a href="#card">CARD</a>        # (3)   THE DECK`],
+    ['',''],
+    ['c','# THERE IS NO RETURN.'],
+  ];
+  document.getElementById('lst').innerHTML = L.map(([c,t], i) =>
+    `<div><span class="n">${String(i+45).padStart(4,'0')}</span><span class="${c}">${t}</span></div>`).join('');
+}
+
+// ---- core rope: repos tagged `tausec` ----
+{
+  const ol = document.getElementById('repos'), a = document.getElementById('gh');
+  a.href = `https://github.com/${OWNER}`; a.textContent = `github.com/${OWNER}`;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  fetch(`https://api.github.com/search/repositories?q=topic:tausec+user:${OWNER}&sort=updated&per_page=30`)
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(({items}) => {
+      if (!items.length) throw 0;
+      ol.innerHTML = items.map((r, i) => `<li><a href="${esc(r.html_url)}">
+        <span class="ad">${(0o4000 + i).toString(8)}</span><span class="op">TCF</span>
+        <span class="nm">${esc(r.name)}</span><span class="ds"># ${esc(r.description || '')}</span>
+        <span class="st">${r.stargazers_count ? '★' + r.stargazers_count : ''}</span></a></li>`).join('');
+    })
+    .catch(() => { ol.innerHTML = `<li class="st">&nbsp;# ROPE UNREADABLE. GO TO THE SOURCE: <a href="https://github.com/${OWNER}">github.com/${OWNER}</a></li>`; });
+}
+
+// ---- IBM 029 punch card, real Hollerith codes ----
+{
+  const TXT = 'SI VIS PACEM, PARA BELLUM';
+  const ROWS = ['12','11','0','1','2','3','4','5','6','7','8','9'];
+  const code = c => {
+    if (c >= 'A' && c <= 'I') return ['12', String(c.charCodeAt(0) - 64)];
+    if (c >= 'J' && c <= 'R') return ['11', String(c.charCodeAt(0) - 73)];
+    if (c >= 'S' && c <= 'Z') return ['0',  String(c.charCodeAt(0) - 81)];
+    if (c >= '0' && c <= '9') return [c];
+    return {',':['0','8','3'], '.':['12','8','3'], '-':['11'], '/':['0','1']}[c] || [];
+  };
+  const cols = Array.from({length:80}, (_, i) => code(TXT[i] || ' '));
+  document.getElementById('cardtxt').innerHTML = [...TXT.padEnd(80)].map(c => `<i>${c}</i>`).join('');
+  document.getElementById('holes').innerHTML = ROWS.map(r =>
+    cols.map(c => `<i class="${c.includes(r) ? 'h' : (r==='12'||r==='11') ? 'z' : ''}">${r.length>1?'':r}</i>`).join('')).join('');
+}
+</script>
+</body>
+</html>
