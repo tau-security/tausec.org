@@ -204,9 +204,9 @@ function start() {
     } else if (f < 4) {
       if (!green) { s = FS[f][i]; l = FL[f][i]; g = FG[f][i]; }
       const tag = TG[f][i];
-      if (f === 1) { // the magnifier comes in from the lower left as you scroll into the beat, then holds still, so the page can idle
+      if (f === 1) { // the magnifier comes in from the lower left as you scroll into the beat, then drifts slowly over the page as if someone is reading
         const e = 1 - smooth((b + .5) / .45);
-        if (green || tag) { x -= e * .78; y += e * .2; }
+        if (green || tag) { x -= e * .78 - .018 * Math.sin(t * .5); y += e * .2 + .012 * Math.sin(t * .37 + 1); }
       } else if (f === 2) {
         const e = 1 - smooth((b + .5) / .4);
         if (tag === 1) y = PBOT + (y - PBOT) * (1 - e); // the pole climbs from its base
@@ -246,7 +246,7 @@ function start() {
   let last = performance.now(), t0 = last, sp = -1, raf = 0, tick = 0;
   let calm = 0;
   function frame(now) {
-    const idle = calm > 30 && Math.abs(sp * 5 - 2) > .3 && !bang && now - moved > 500 && Math.abs(scrollY / len - sp) < 1e-4;
+    const idle = calm > 30 && Math.abs(sp * 5 - 1.5) > .8 && !bang && now - moved > 500 && Math.abs(scrollY / len - sp) < 1e-4;
     if (idle && now - last < 62) { raf = requestAnimationFrame(frame); return; }
     const f = Math.max(.05, Math.min(3, (now - last) / 16.667)); last = now; tick++;
     const t = now / 1000, T = (now - t0) / 1000;
