@@ -22,7 +22,7 @@
     <svg class="mark" viewBox="0 0 500 520" aria-hidden="true"><path d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z"/><rect x="388" y="462" width="112" height="58"/></svg>
     Tau Security
   </a>
-  <a href="/disclosure/" aria-current="page">Disclosure</a>
+  <button class="menu-btn" popovertarget="menu" aria-label="Menu"><i></i><i></i></button>
 </header>
 <div class="hexrule" aria-hidden="true"></div>
 <main>
@@ -46,5 +46,15 @@
   <a href="/disclosure/">Disclosure</a>
   <a href="/.well-known/security.txt">security.txt</a>
 </footer>
+<nav id="menu" popover aria-label="Site">
+  <button class="menu-btn" popovertarget="menu" popovertargetaction="hide" aria-label="Close menu"><i></i><i></i></button>
+  <ol>
+    <li><a href="/"><small>00</small>Home</a></li>
+    <li><a href="/blog/"><small>01</small>Blog</a></li>
+    <li><a href="/disclosure/"><small>02</small>Disclosure</a></li>
+    <li><a href="https://github.com/tau-security"><small>03</small>GitHub</a></li>
+  </ol>
+  <p><a href="mailto:security@tausec.org">security@tausec.org</a><a href="/pgp.asc">pgp key</a><a href="/.well-known/security.txt">security.txt</a></p>
+</nav>
 </body>
 </html>

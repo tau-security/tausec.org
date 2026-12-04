@@ -96,3 +96,32 @@ h1{font-size:clamp(26px,5.2vw,76px);line-height:1.08;letter-spacing:.01em}
 .prose th,.prose td{padding:8px 14px 8px 0;border-bottom:1px solid var(--line);text-align:left}
 .foot{display:flex;flex-wrap:wrap;gap:10px 28px;padding:22px 0 28px;border-top:1px solid var(--line);color:var(--mute)}
 @media (max-width:600px){.blog{padding:0 20px}.foot{column-gap:20px}.blog main{padding-top:44px}.posts li{grid-template-columns:1fr}.prose{font-size:16px}}
+
+/* ---- menu: a native popover, so it opens, closes on Esc or outside tap, and traps nothing without any script ---- */
+.menu-btn{position:relative;width:44px;height:44px;border:0;background:none;color:var(--ink);cursor:pointer;display:grid;place-content:center;gap:7px}
+.menu-btn i{display:block;width:26px;height:2px;background:currentColor;transition:transform .5s var(--e),width .5s var(--e),background .3s}
+.menu-btn i+i{width:16px;justify-self:end}
+.menu-btn:hover i{background:var(--g)}
+.menu-btn:hover i+i{width:26px}
+.stage>.menu-btn{position:absolute;top:14px;right:14px;z-index:2}
+.live .stage>.menu-btn{animation:fade .8s 1.8s backwards}
+#menu{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;padding:clamp(72px,14vh,140px) clamp(24px,8vw,120px) 32px;background:rgba(12,13,13,.97);color:var(--ink);display:none;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity .35s,display .35s allow-discrete,overlay .35s allow-discrete}
+#menu:popover-open{display:flex;opacity:1}
+@starting-style{#menu:popover-open{opacity:0}}
+#menu::backdrop{background:transparent}
+#menu>.menu-btn{position:absolute;top:14px;right:14px}
+#menu>.menu-btn i{width:26px}
+#menu>.menu-btn i:first-child{transform:translateY(4.5px) rotate(45deg)}
+#menu>.menu-btn i+i{transform:translateY(-4.5px) rotate(-45deg)}
+#menu ol{list-style:none;display:grid;gap:clamp(6px,1.6vh,14px)}
+#menu ol li{overflow:hidden}
+#menu ol a{display:inline-flex;align-items:baseline;gap:18px;font-size:clamp(34px,7vw,88px);line-height:1.1;letter-spacing:.01em;transform:translateY(110%);transition:transform .7s var(--e),color .3s}
+#menu:popover-open ol a{transform:none}
+@starting-style{#menu:popover-open ol a{transform:translateY(110%)}}
+#menu ol li:nth-child(2) a{transition-delay:.05s}#menu ol li:nth-child(3) a{transition-delay:.1s}#menu ol li:nth-child(4) a{transition-delay:.15s}
+#menu small,#menu p{font:400 12px/1.4 JBM,ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:none;color:var(--mute)}
+#menu small{color:var(--g);transform:translateY(-.9em)}
+#menu p{display:flex;flex-wrap:wrap;gap:8px 28px}
+#menu p a:hover,#menu ol a:hover{color:var(--g)}
+html:has(#menu:popover-open){overflow:hidden}
+@media (prefers-reduced-motion:reduce){#menu,#menu ol a,.menu-btn i{transition:none}}
