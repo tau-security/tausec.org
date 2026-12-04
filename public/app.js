@@ -193,7 +193,9 @@ function start() {
   let dec = 0, cur = 0, cj = 0; // how far the motto is decoded, 0 to 1 (it runs on its own once the bytes are in place, and unwinds when you leave), the same in steps, and the byte the block is on
   let lift = 0; // how far the disclosure's bars have lifted, 0 to 1: the same, once you stop on it
   let ox = 0, oy = 0, os = 1, ol = 0, og = -1; // position, scale, strength, and a character to show instead of the particle's own
+  let glide = false; // set by at(): this particle eases straight to its target instead of springing (the disclosure bars)
   function at(f, i, t, b) {
+    glide = false;
     const green = i >= Wn;
     let x = FX[f][i], y = FY[f][i], s = green ? GS[f] : KF[f], l = 0, g = -1;
     if (f === 0) { // the mark breathes as one piece, so its rows stay rows
@@ -208,13 +210,13 @@ function start() {
       } else if (f === 2) {
         const e = 1 - smooth((b + .5) / .4);
         if (tag === 1) y = PBOT + (y - PBOT) * (1 - e); // the pole climbs from its base
-        else if (green) { // the flag runs up it, and ripples from the pole out, still between gusts
-          const u = (i - Wn) % GC / (GC - 1), gust = Math.max(0, Math.sin(t * .55)) ** 2;
-          y += e * (PBOT - PTOP - .112 * GS2 - .04) + u * (.014 * Math.sin(5 * u - 1) + .02 * gust * Math.sin(6 * u - t * 3.2)); x -= u * u * .01 * gust;
+        else if (green) { // the flag runs up it and waves: a wave travels out from the pole, stronger toward the free edge, with the wind rising and falling
+          const u = (i - Wn) % GC / (GC - 1), wind = .75 + .25 * Math.sin(t * .45);
+          y += e * (PBOT - PTOP - .112 * GS2 - .04) + u * wind * .026 * Math.sin(6 * u - t * 3.4); x -= u * u * .012 * wind * (1 + Math.sin(6 * u - t * 3.4 - 1.2)) * .5;
         }
       } else { // the bars lift one after another once you stop here: each slides off its line to the right, and what it hid is lit
         const k = green ? 1 : tag % 10, q = smooth((lift - .3 - k * .12) / .34), d = q * (PR + .03 - BX[k]);
-        if (green || tag >= 20) x += d; // set down outside the page, beside the line it hid
+        if (green || tag >= 20) { x += d; glide = true; } // set down outside the page, beside the line it hid, with no bounce
         else if (tag >= 10) { if (x > BX[k] + d) s = 0; else l = 0; }
       }
     } else { // the block steps along the bytes; each one it leaves has become its character
@@ -244,7 +246,7 @@ function start() {
   let last = performance.now(), t0 = last, sp = -1, raf = 0, tick = 0;
   let calm = 0;
   function frame(now) {
-    const idle = calm > 30 && !bang && now - moved > 500 && Math.abs(scrollY / len - sp) < 1e-4;
+    const idle = calm > 30 && Math.abs(sp * 5 - 2) > .3 && !bang && now - moved > 500 && Math.abs(scrollY / len - sp) < 1e-4;
     if (idle && now - last < 62) { raf = requestAnimationFrame(frame); return; }
     const f = Math.max(.05, Math.min(3, (now - last) / 16.667)); last = now; tick++;
     const t = now / 1000, T = (now - t0) / 1000;
@@ -261,10 +263,10 @@ function start() {
     let vmax = 0; // the settled page is not quite still: now and then a character changes
 
     for (let i = 0; i < N; i++) {
-      let tx, ty, ts, tl, tg = -1;
+      let tx, ty, ts, tl, tg = -1, still = false;
       if (T < DELAY[i]) { tx = FX[0][i] * lineHalf; ty = .5; ts = .6; tl = 1; }
       else {
-        const mi = smooth(m * 1.4 - R[i] * .4);
+        const mi = smooth(m * 1.4 - R[i] * .4); still = mi <= 0 || mi >= 1;
         if (mi <= 0) { at(fa, i, t, s); tx = ox; ty = oy; ts = os; tl = ol; tg = og; }
         else if (mi >= 1) { at(fb, i, t, s - 1); tx = ox; ty = oy; ts = os; tl = ol; tg = og; }
         else { // mid-morph: blend the two figures, lifted outward and carried round in a slow turn
@@ -277,7 +279,8 @@ function start() {
       }
       const gx = cx + tx * S, gy = cy + ty * S, ks = KS[i] * h;
       let x = PX[i], y = PY[i], vx = VX[i], vy = VY[i];
-      for (let n = 0; n < steps; n++) {
+      if (glide && still && !held) { const q = 1 - Math.pow(.8, f); vx = (gx - x) * q; vy = (gy - y) * q; x += vx; y += vy; } // ease in, never past
+      else for (let n = 0; n < steps; n++) {
         vx += (gx - x) * ks; vy += (gy - y) * ks;
         if (held) {
           const dx = x - mx, dy = y - my, d2 = dx * dx + dy * dy;
@@ -334,6 +337,19 @@ function start() {
     rest = k = Math.max(0, Math.min(5, k));
     const y = Math.round(k / 5 * len);
     if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'smooth' });
+  }
+  // touch: the stage takes the gesture (touch-action: none in the CSS), so momentum can't fling past figures; one swipe = one figure
+  if (matchMedia('(pointer: coarse)').matches) {
+    let y0 = null, x0 = 0;
+    stage.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { y0 = e.clientY; x0 = e.clientX; } });
+    stage.addEventListener('pointerup', e => {
+      if (y0 === null) return;
+      const dy = y0 - e.clientY, dx = x0 - e.clientX; y0 = null;
+      if (Math.abs(dy) < 40 || Math.abs(dx) > Math.abs(dy)) return; // a tap, or a finger playing with the particles, not a swipe
+      rest = Math.max(0, Math.min(5, rest + Math.sign(dy)));
+      scrollTo({ top: Math.round(rest / 5 * len), behavior: 'smooth' });
+    });
+    stage.addEventListener('pointercancel', () => { y0 = null; });
   }
   if ('onscrollend' in window) addEventListener('scrollend', settle);
   else { let st = 0; addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(settle, 140); }, { passive: true }); }
