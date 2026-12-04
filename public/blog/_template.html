@@ -1,0 +1,58 @@
+<!-- Post template. Copy to /blog/your-slug.html, replace every CAPITALISED placeholder, delete this comment,
+     then add the post to the list in /blog/index.html. Escape < and & in code as &lt; and &amp;. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POST TITLE · Tau Security</title>
+<meta name="description" content="ONE SENTENCE SUMMARY">
+<meta property="og:title" content="POST TITLE">
+<meta property="og:description" content="ONE SENTENCE SUMMARY">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://tausec.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0d0d">
+<link rel="canonical" href="https://tausec.org/blog/SLUG">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo-wide-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/blog.js" defer></script>
+</head>
+<body class="blog">
+<header class="top">
+  <a href="/" aria-label="Tau Security, home">
+    <svg class="mark" viewBox="0 0 500 520" aria-hidden="true"><path d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z"/><rect x="388" y="462" width="112" height="58"/></svg>
+    Tau Security
+  </a>
+  <a href="/blog/">Blog</a>
+</header>
+<div class="hexrule" aria-hidden="true"></div>
+<main>
+  <article>
+    <p class="meta"><time datetime="YYYY-MM-DD">YYYY-MM-DD</time> / AUTHOR</p>
+    <h1>POST TITLE</h1>
+    <div class="prose">
+      <p>Opening paragraph. Say what was found and why it matters before the detail. Inline code looks like <code>this</code>, and <a href="https://example.com/">links look like this</a>.</p>
+
+      <h2>Section heading</h2>
+      <p>Body text.</p>
+      <pre tabindex="0"><code>$ command --flag
+output</code></pre>
+
+      <h3>Smaller heading</h3>
+      <ul>
+        <li>List item</li>
+        <li>List item</li>
+      </ul>
+      <blockquote><p>A quotation, or a line from a vendor advisory.</p></blockquote>
+    </div>
+  </article>
+</main>
+<footer class="foot">
+  <a href="https://github.com/tau-security">GitHub</a>
+  <a href="/disclosure/">Disclosure</a>
+  <a href="/.well-known/security.txt">security.txt</a>
+</footer>
+</body>
+</html>

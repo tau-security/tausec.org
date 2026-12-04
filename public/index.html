@@ -3,70 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TAU_SECURITY</title>
-<meta name="description" content="Tau Security: the security research club at Franciscan University. Hack nights, CTFs, bug bounties.">
-<meta property="og:title" content="TAU_SECURITY">
-<meta property="og:description" content="Security research club at Franciscan University. si vis pacem, para bellum.">
+<title>Tau Security</title>
+<meta name="description" content="Tau Security is a security research group. Vulnerability research, CTF competition, and bug bounty work with coordinated disclosure. Authorized, in-scope targets only. si vis pacem, para bellum.">
+<meta property="og:title" content="Tau Security">
+<meta property="og:description" content="Security research group, est. 2026. Research, CTF, disclosure. Authorized targets only. si vis pacem, para bellum.">
 <meta property="og:image" content="https://tausec.org/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1f1914">
+<meta name="theme-color" content="#0c0d0d">
 <link rel="canonical" href="https://tausec.org/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/jbm-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-wide-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script src="/app.js"></script>
 </head>
 <body>
-<div id="hex" aria-hidden="true"></div>
-
-<header>
-  <div class="wrap-crt">
-    <div class="crt" id="crt">
-      <svg class="tau" viewBox="-10 -10 600 540" role="img" aria-label="Tau">
-        <path d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z"/>
-        <rect class="cursor" x="388" y="460" width="112" height="58"/>
-      </svg>
-      <div class="dsky">
-        <div class="reg" id="prog">PROG</div>
-        <div class="reg" id="verb">VERB</div>
-        <div class="reg" id="noun">NOUN</div>
-      </div>
-      <small>BURNBABY&nbsp;&nbsp;TC&nbsp;&nbsp;PHASCHNG&nbsp;&nbsp;&nbsp;# GROUP 4 RESTARTS HERE</small>
-    </div>
-    <button class="pro" id="pro" title="Proceed (Enter)">PRO</button>
-  </div>
-  <span class="corner l">TAU<span class="u">_</span>SECURITY</span>
-  <span class="corner r">si vis pacem, para bellum</span>
-</header>
-
-<section id="listing">
-  <h2>LISTING / PAGE 731</h2>
-  <div class="paper">
-    <div class="listing" id="lst"></div>
-    <div class="foot"><span><b>TAU<span class="u">_</span>SECURITY</b></span><span>LUMINARY 1A / BUILD 099 / PAGE 731</span></div>
-  </div>
-</section>
-
-<section id="rope">
-  <h2>CORE ROPE / BANK 36 / GITHUB</h2>
-  <div class="rope">
-    <ol id="repos"><li class="st">&nbsp;# READING ROPE...</li></ol>
-    <div class="meta"><span><span class="lit"></span><a id="gh" href="#">github</a></span><span>WOVEN BY HAND. TAG A REPO <span class="u">tausec</span> TO THREAD IT IN.</span></div>
-  </div>
-</section>
-
-<section id="card">
-  <div class="card" aria-label="Punch card reading SI VIS PACEM, PARA BELLUM">
-    <div class="print" id="cardtxt"></div>
-    <div class="grid" id="holes"></div>
-    <svg class="stamp" viewBox="-60 -40 600 640" aria-hidden="true">
-      <rect x="-40" y="-25" width="560" height="610" rx="40" fill="none" stroke="#3ee08a" stroke-width="16"/>
-      <path transform="translate(30 20) scale(.9)" d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z" fill="#3ee08a"/>
-      <text x="240" y="545" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="800" font-size="64" fill="#3ee08a">TAU_SECURITY</text>
+<main class="track">
+  <div class="stage">
+    <canvas id="d" aria-hidden="true"></canvas>
+    <canvas id="c" aria-hidden="true"></canvas>
+    <svg class="tau" viewBox="0 0 500 520" role="img" aria-label="Tau Security mark">
+      <path d="M0 0H473V148Q377 106 288 102C290 300 306 440 336 520H137C167 440 183 300 185 102Q96 106 0 148Z"/>
+      <rect x="388" y="462" width="112" height="58"/>
     </svg>
+    <div class="copy">
+      <h1><span>Tau Security</span></h1>
+      <p class="id">security research group · est. 2026</p>
+      <ul class="beats">
+        <li><span>Research</span></li>
+        <li><span>CTF</span></li>
+        <li><span>Disclosure</span></li>
+      </ul>
+      <a class="policy" href="/disclosure/">&rarr; policy</a>
+      <nav class="links" aria-label="Elsewhere">
+        <a href="https://github.com/tau-security" aria-label="Tau Security on GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+        </a>
+      </nav>
+      <span class="cue" aria-hidden="true"></span>
+    </div>
+    <footer><a href="/disclosure/">Disclosure</a><span aria-hidden="true">·</span><a href="/.well-known/security.txt">security.txt</a></footer>
   </div>
-  <div class="under"><b>IBM 029 / LUMINARY 1A BUILD 099</b><span>tausec.org</span></div>
-</section>
-
-<script src="/app.js" defer></script>
+</main>
 </body>
 </html>
