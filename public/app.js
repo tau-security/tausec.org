@@ -22,13 +22,14 @@ function start() {
   let seed = 20;
   const rnd = () => { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-  // rows of four-character words clipped to a shape: every character cell whose centre is inside it
-  function text(inside, x0, y0, x1, y1, k) {
-    const pts = [], cw = CW * k, rh = RH * k;
+  // rows of four-character words clipped to a shape: every character cell whose centre is inside it; lead spaces the rows
+  function text(inside, x0, y0, x1, y1, k, lead = 1) {
+    const pts = [], cw = CW * k, rh = RH * k * lead;
     for (let y = y0 + rh / 2; y < y1; y += rh) for (let c = 0, x = x0 + cw / 2; x < x1; c++, x += cw) if (c % 5 < 4 && inside(x, y)) pts.push([x, y]);
     return pts;
   }
   const byAngle = pts => pts.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); // same order in every figure = morphs flow instead of crossing
+  const CHARS = '0123456789abcdefsilvpmrut,.█', SOLID = CHARS.length - 1; // hex, the motto's other letters, and a solid cell for redaction bars
 
   // 0: the Tau, set from the same path the static SVG draws. Its character count is everyone's.
   const tau = new Path2D($('.tau path').getAttribute('d')), hit = document.createElement('canvas').getContext('2d');
@@ -39,45 +40,85 @@ function start() {
   const FX = [0, 1, 2, 3, 4].map(() => new Float32Array(N)), FY = [0, 1, 2, 3, 4].map(() => new Float32Array(N));
   const KF = [1, 1, 1, 1, 1], GS = [1, 1, 1, 1, 1]; // per figure: character scale, block scale
   const put = (f, pts) => pts.forEach((p, i) => { FX[f][i] = p[0]; FY[f][i] = p[1]; });
-  const scale = area => Math.sqrt(area * .8 / (Wn * CW * RH)) * .98; // the cell scale at which a shape of that area holds Wn characters
-  // set Wn characters in a shape; mark(p) may pin a character to a point (p[2]), and pinned points are never the ones dropped
-  function fit(f, k, inside, x0, y0, x1, y1, mark) {
-    const pts = text(inside, x0, y0, x1, y1, KF[f] = k);
-    if (mark) pts.forEach(mark);
-    while (pts.length > Wn) { const j = rnd() * pts.length | 0; if (!(pts[j][2] >= 0)) pts.splice(j, 1); }
-    while (pts.length < Wn) pts.push(pts[rnd() * pts.length | 0].slice(0, 2));
-    put(f, byAngle(pts));
-    return pts;
-  }
   function block(f, x, y, s) {
     GS[f] = s;
     for (let j = 0; j < G; j++) { FX[f][Wn + j] = x + ((j % GC + .5) / GC - .5) * .216 * s; FY[f][Wn + j] = y + (((j / GC | 0) + .5) / GR - .5) * .112 * s; }
   }
   put(0, T); block(0, .373, .444, 1);
 
-  // 1: research. A page of the dump; a lens crosses it and stops on the one thing that is wrong: 4141 4141, "AAAA", someone's overflow.
-  const K1 = scale(1.16 * .5), cw1 = CW * K1, rh1 = RH * K1, LR2 = .2 * .2, ANOM = new Int8Array(N).fill(-1);
-  const c1 = 5 * Math.round((.72 / cw1) / 5), AY = -.25 + (Math.round(.19 / rh1 - .5) + .5) * rh1; // the word it starts at, and its row
-  const cell = x => Math.round((x + .58) / cw1 - .5) - c1, LX = -.58 + (c1 + 6.5) * cw1; // the lens rests between the anomaly and the block that flags it
-  fit(1, K1, (x, y) => Math.abs(y - AY) > rh1 / 2 || cell(x) < 10 || cell(x) > 13, -.58, -.25, .58, .25, p => { const c = cell(p[0]); if (Math.abs(p[1] - AY) < rh1 / 2 && c >= 0 && c < 9) p[2] = c % 5 % 2 ? 1 : 4; })
-    .forEach((p, i) => { if (p[2] >= 0) ANOM[i] = p[2]; });
-  GS[1] = rh1 * .7 / .112; block(1, -.58 + (c1 + 10) * cw1 + .108 * GS[1], AY, GS[1]);
-
-  // 2: CTF. Streams of text from a wide base that close into one bundle, where the flag sits.
-  const LINES = phone ? 11 : 15, SLOTS = Math.round(.82 / (RH * .85)), PER = SLOTS - (SLOTS / 5 | 0), M = Math.min(Wn, LINES * PER), TOP = (LINES - 1) * 1.5 * CW;
-  const FU = new Float32Array(N), FJ = new Float32Array(N), SHOW = new Uint8Array(N); // the streams hold fewer characters than the mark: the rest fold into them
-  for (let i = 0; i < Wn; i++) {
-    const a = i * M / Wn | 0, j = a / PER | 0, n = a % PER;
-    FX[2][i] = j / (LINES - 1) - .5; FU[i] = (n + (n / 4 | 0) + .5) / SLOTS * .97; FJ[i] = j * 1.7; SHOW[i] = !i || a !== ((i - 1) * M / Wn | 0);
+  // figures 1-3 are drawn part by part. Each point: [x, y, scale, strength, glyph (-1: its own), tag]. Tag 0 is filler, the only
+  // kind ever dropped when there are too many; spare characters hide on top of shown ones, so every figure holds all Wn.
+  const FS = FX.map(() => new Float32Array(N)), FL = FX.map(() => new Uint8Array(N)), FG = FX.map(() => new Int8Array(N)), TG = FX.map(() => new Int8Array(N));
+  function lay(f, pts) {
+    while (pts.length > Wn) { const j = rnd() * pts.length | 0; if (!pts[j][5]) pts.splice(j, 1); }
+    while (pts.length < Wn) { const q = pts[rnd() * pts.length | 0]; pts.push([q[0], q[1], 0, 1, -1, q[5]]); }
+    byAngle(pts).forEach((p, i) => { FX[f][i] = p[0]; FY[f][i] = p[1]; FS[f][i] = p[2]; FL[f][i] = p[3]; FG[f][i] = p[4]; TG[f][i] = p[5]; });
   }
-  block(2, 0, -.44, .75);
+  // filler text: the smallest scale at which a shape holds no more than n characters
+  function fill(n, inside, x0, y0, x1, y1, lead, l) {
+    let k = .5, pts;
+    do pts = text(inside, x0, y0, x1, y1, k *= 1.02, lead).filter(p => x0 + (Math.round((p[0] - x0) / (CW * k) - .5) / 5 + 1 | 0) * 5 * CW * k - CW * k <= x1 + 1e-6); while (pts.length > n); // whole words only
+    return pts.map(p => [p[0], p[1], k, l, -1, 0]);
+  }
 
-  // 3: disclosure. One sealed disc of text that opens into four and shows what was inside.
-  fit(3, scale(Math.PI * .1444 - .024), (x, y) => x * x + y * y < .1444 && (Math.abs(x) > .1 || Math.abs(y) > .06), -.38, -.38, .38, .38);
-  block(3, 0, 0, .75);
+  // 1: research. A magnifier over a dim page of the dump. Ring and handle are solid with characters; under the glass the page is
+  // set large, on the one thing that is wrong: 4141 4141, "AAAA", someone's overflow, flagged by the block.
+  const L1 = [], LX = -.12, LY = -.1, LR = .225, KR = 1.5, ct = CW * KR * .8, cr = CW * KR * 1.05, RO = LR + cr * 2, HL = .28;
+  for (let n = -1.5; n <= 1.5; n++) { const r = LR + n * cr, m = Math.round(6.283 * r / ct); for (let a = 0; a < m; a++) L1.push([LX + r * Math.cos(a / m * 6.283), LY + r * Math.sin(a / m * 6.283), KR, 0, -1, 1]); }
+  for (let u = RO; u < RO + HL; u += ct) for (let v = -2.5; v <= 2.5; v++) L1.push([LX + (u - v * cr) * .7071, LY + (u + v * cr) * .7071, KR, 0, -1, 1]); // the handle, down and right, thicker than the ring
+  const KL = phone ? 1.4 : 1.7, cwl = CW * KL, rhl = RH * KL, RI = LR - cr * 2 - .006, GS1 = rhl * .62 / .112, LX0 = LX - (10 * cwl + .216 * GS1) / 2;
+  for (let r = -3; r <= 3; r++) for (let c = -12; c < 24; c++) {
+    const x = LX0 + (c + .5) * cwl, y = LY + r * rhl;
+    if ((c % 5 + 5) % 5 === 4 || (x - LX) ** 2 + (y - LY) ** 2 > (RI - cwl * .6) ** 2 || (!r && c > 8)) continue;
+    L1.push([x, y, KL, r ? 1 : 0, r ? -1 : c % 5 % 2 ? 1 : 4, 1]); // the lit row reads 4141 4141; the rest is the page, magnified
+  }
+  block(1, LX0 + 10 * cwl + .108 * GS1, LY, GS1);
+  const offHandle = (x, y) => { const u = ((x - LX) + (y - LY)) * .7071, v = (-(x - LX) + (y - LY)) * .7071; return u < RO || u > RO + HL + .03 || Math.abs(v) > cr * 3 + .02; };
+  lay(1, L1.concat(fill(Wn - L1.length, (x, y) => (x - LX) ** 2 + (y - LY) ** 2 > (RO + .03) ** 2 && offHandle(x, y), -.52, -.4, .52, .4, 2.6, 1))); // sparse rows, so the page is set small and the glass shows it large
+
+  // 2: CTF. A flagpole set solid in characters, on a stepped base over a dim ground line. The block is the flag: it is hoisted
+  // as you scroll in, and now and then the wind takes it. Characters to spare hide in the pole.
+  const L2 = [], KP = 1.3, pw = CW * KP, ph = RH * KP * .6, POLE = -.2, PTOP = -.42, PBOT = .35, GS2 = 1.75;
+  for (let y = PTOP; y < PBOT; y += ph) for (let c = -1; c <= 1; c++) L2.push([POLE + c * pw, y, KP, 0, -1, 1]);
+  L2.push([POLE, PTOP - ph * 1.2, KP * 1.4, 0, -1, 1]); // a finial
+  for (let n = 0; n < 4; n++) for (let c = n < 2 ? -3 : -7; c <= (n < 2 ? 3 : 7); c++) L2.push([POLE + c * pw, PBOT + n * ph, KP, 0, -1, 2]);
+  for (let x = -.56; x < .56; x += CW * .95) L2.push([x, PBOT + 4.6 * ph, 1, 1, -1, 2]);
+  lay(2, L2);
+  block(2, POLE + pw * 1.6 + .108 * GS2, PTOP + .056 * GS2, GS2);
+
+  // 3: disclosure. A report: a page of text with a folded corner, and bars over some of its lines. Stop on it and the bars lift
+  // off, one by one, and are set down outside the page beside the lines they hid, which are lit.
+  const L3 = [], PL = -.35, PR = .23, PT = -.43, PB = .41, FC = .07, edge = (x0, y0, x1, y1) => { const m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (CW * 1.1)); for (let a = 0; a <= m; a++) L3.push([x0 + (x1 - x0) * a / m, y0 + (y1 - y0) * a / m, 1, 1, -1, 1]); };
+  edge(PL, PT, PR - FC, PT); edge(PR - FC, PT, PR, PT + FC); edge(PR, PT + FC, PR, PB); edge(PR, PB, PL, PB); edge(PL, PB, PL, PT); // the sheet
+  edge(PR - FC, PT, PR - FC, PT + FC); edge(PR - FC, PT + FC, PR, PT + FC); // the fold
+  // body lines in paragraphs, ragged on the right, set at the largest scale that leaves room for the bars
+  const para = [5, 3, 4, 5, 3, 4, 5, 3], BAR = [[.1, 1, 2], [.42, 0, 3], [.68, 2, 2], [.9, 0, 2]], BX = [], BY = [], BW = []; // bars: [how far down, first word, words]
+  let K3 = .6, body;
+  for (;;) {
+    const cw = CW * K3, rh = RH * K3 * 1.3, words = Math.floor((PR - PL - .1) / cw / 5 + .2), lines = [];
+    for (let y = PT + .1 + rh, p = 0, q = 0; y < PB - .04; y += rh, q++) {
+      if (q === para[p % 8]) { q = -1; p++; continue; } // a blank line between paragraphs
+      lines.push([y, q === para[p % 8] - 1 ? 2 + p % 3 : words - (p + q) % 2]); // the last line of a paragraph is short
+    }
+    body = [];
+    lines.forEach(([y, n], li) => { for (let c = 0; c < n * 5 - 1; c++) if (c % 5 < 4) body.push([PL + .05 + (c + .5) * cw, y, K3, 1, -1, 0, li, c / 5 | 0]); });
+    for (let c = 0; c < 9; c++) if (c % 5 < 4) body.push([PL + .05 + (c + .5) * cw * 1.3, PT + .07, K3 * 1.3, 0, -1, 1]); // the title
+    if (body.length + L3.length + 90 < Wn || K3 > 2) {
+      BAR.forEach(([h, w0, nw], k) => {
+        let li = Math.round(h * (lines.length - 1)); while (lines[li][1] < words - 1) li--; // a full line, never a paragraph's short last one
+        const y = lines[li][0], x0 = PL + .05 + w0 * 5 * cw; BX.push(x0); BY.push(y); BW.push((nw * 5 - 1) * cw); body.forEach(p => { if (p[6] === li && p[7] >= w0 && p[7] < w0 + nw) p[5] = 10 + k; });
+      });
+      break;
+    }
+    K3 *= 1.03;
+  }
+  BAR.forEach((b, k) => { if (k !== 1) for (let x = BX[k] + CW * K3 / 2; x < BX[k] + BW[k]; x += CW * K3) L3.push([x, BY[k], K3, 1, SOLID, 20 + k]); }); // grey bars of solid cells
+  lay(3, L3.concat(body));
+  GS[3] = RH * K3 * .62 / (.112 / GR); // the green bar: one row of tiles, overlapping
+  for (let j = 0; j < G; j++) { FX[3][Wn + j] = BX[1] + (j + .5) / G * BW[1]; FY[3][Wn + j] = BY[1]; }
 
   // 4: the motto. Six rows of bytes; the ones that matter decode in place, in reading order, under the block, and the rest fall away.
-  const CHARS = '0123456789abcdefsilvpmrut,.', K4 = KF[4] = phone ? 1.5 : 1.7, cw4 = CW * K4, rh4 = RH * K4 * 1.5; // decoded text is set 1.5x, so rows are too
+  const K4 = KF[4] = phone ? 1.5 : 1.7, cw4 = CW * K4, rh4 = RH * K4 * 1.5; // decoded text is set 1.5x, so rows are too
   const NIB = new Uint8Array(N), ASC = new Int8Array(N), ORD = new Float32Array(N), SHOW4 = new Uint8Array(N), slots = [], CUR = []; // CUR: where the block sits on each byte in turn
   ['', 'si vis pacem,', 'para bellum', '', 'est. 2026', ''].forEach((row, r) => {
     for (let c = 0, off = 13 - row.length >> 1; c < 13; c++) {
@@ -106,7 +147,7 @@ function start() {
 
   // ---- layout, the character atlas, and the dim dump the mark sits in ----
   const atlas = document.createElement('canvas'), OVER = 2.6; // atlas is drawn larger than life, so scaled characters stay sharp
-  let W = 0, H = 0, S = 1, cx = 0, cy = 0, len = 1, dpr = 1, gw = 1, gh = 1, fanWide = 1, lineHalf = 1, placed = false;
+  let W = 0, H = 0, S = 1, cx = 0, cy = 0, len = 1, dpr = 1, gw = 1, gh = 1, lineHalf = 1, placed = false;
   function paint() {
     // the hex digits, plus the motto's other letters, at two strengths, drawn once: frames only ever drawImage from here
     const fs = CW * S / .6 * dpr * OVER, a = atlas.getContext('2d');
@@ -115,6 +156,7 @@ function start() {
     a.font = `${fs}px JBM, ui-monospace, Menlo, Consolas, monospace`; a.textAlign = 'center'; a.textBaseline = 'middle'; a.lineWidth = fs * .03;
     for (let row = 0; row < 2; row++) for (let g = 0; g < CHARS.length; g++) {
       a.fillStyle = a.strokeStyle = row ? 'rgba(232,233,230,.46)' : '#e8e9e6';
+      if (g === SOLID) { a.fillRect(g * gw + 1, row * gh + gh * .2, gw - 2, gh * .6); continue; } // exactly one cell wide, so a row of them butts into one bar
       a.fillText(CHARS[g], g * gw + gw / 2, row * gh + gh / 2 + fs * .04);
       if (!row) a.strokeText(CHARS[g], g * gw + gw / 2, gh / 2 + fs * .04); // the one weight we ship, thickened a touch
     }
@@ -142,13 +184,14 @@ function start() {
     cv.width = W * dpr; cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingQuality = 'high'; // characters are scaled down from the atlas
     S = Math.min(H * .5, W * .8); cx = W / 2; cy = H * .42;
-    fanWide = Math.min(1.25, W / S * .9); lineHalf = Math.min(2.3, W / S * .46 / .481); // the opening line: the mark's own columns, spread wide
+    lineHalf = Math.min(2.3, W / S * .46 / .481); // the opening line: the mark's own columns, spread wide
     paint();
     if (!placed) { placed = true; for (let i = 0; i < N; i++) { PX[i] = cx + FX[0][i] * lineHalf * S; PY[i] = cy + .5 * S; } }
   }
 
   // where particle i belongs in figure f at time t; b runs from -.5 to .5 across that figure's beat
   let dec = 0, cur = 0, cj = 0; // how far the motto is decoded, 0 to 1 (it runs on its own once the bytes are in place, and unwinds when you leave), the same in steps, and the byte the block is on
+  let lift = 0; // how far the disclosure's bars have lifted, 0 to 1: the same, once you stop on it
   let ox = 0, oy = 0, os = 1, ol = 0, og = -1; // position, scale, strength, and a character to show instead of the particle's own
   function at(f, i, t, b) {
     const green = i >= Wn;
@@ -156,20 +199,24 @@ function start() {
     if (f === 0) { // the mark breathes as one piece, so its rows stay rows
       const k = 1 + .01 * Math.sin(t * .9);
       x *= k; y *= k;
-    } else if (f === 1) { // the lens comes in from the left as you scroll into the beat; what it covers is enlarged and lit, what its rim covers is hidden
-      const e = smooth((b + .5) / .45), lx = LX - (1 - e) * .78, ly = AY + (1 - e) * .1; // once it has stopped it holds still, so the page can idle
-      const dx = x - lx, dy = y - ly, d2 = dx * dx + dy * dy;
-      if (d2 > LR2) l = 1; else if (d2 * 2.25 > LR2) s = 0; else { x = lx + dx * 1.5; y = ly + dy * 1.5; s *= 1.5; }
-      g = ANOM[i];
-    } else if (f === 2) {
-      if (!green) { // streams grow toward the flag as you scroll into the beat; pulses of light run up them
-        const e = smooth((b + .3) / .3), u = FU[i] * e, node = .016 * R[i] * (1 - e); // before they grow, each is a small cluster
-        x = x * (fanWide * (1 - u) + TOP * u) + Math.cos(PH[i]) * node; y = .44 - .82 * u + Math.sin(PH[i]) * node;
-        s = SHOW[i]; l = Math.sin(6.283 * (FU[i] * 1.5 - t * .35) + FJ[i]) > .7 ? 0 : 1;
+    } else if (f < 4) {
+      if (!green) { s = FS[f][i]; l = FL[f][i]; g = FG[f][i]; }
+      const tag = TG[f][i];
+      if (f === 1) { // the magnifier comes in from the lower left as you scroll into the beat, then holds still, so the page can idle
+        const e = 1 - smooth((b + .5) / .45);
+        if (green || tag) { x -= e * .78; y += e * .2; }
+      } else if (f === 2) {
+        const e = 1 - smooth((b + .5) / .4);
+        if (tag === 1) y = PBOT + (y - PBOT) * (1 - e); // the pole climbs from its base
+        else if (green) { // the flag runs up it, and ripples from the pole out, still between gusts
+          const u = (i - Wn) % GC / (GC - 1), gust = Math.max(0, Math.sin(t * .55)) ** 2;
+          y += e * (PBOT - PTOP - .112 * GS2 - .04) + u * (.014 * Math.sin(5 * u - 1) + .02 * gust * Math.sin(6 * u - t * 3.2)); x -= u * u * .01 * gust;
+        }
+      } else { // the bars lift one after another once you stop here: each slides off its line to the right, and what it hid is lit
+        const k = green ? 1 : tag % 10, q = smooth((lift - .3 - k * .12) / .34), d = q * (PR + .03 - BX[k]);
+        if (green || tag >= 20) x += d; // set down outside the page, beside the line it hid
+        else if (tag >= 10) { if (x > BX[k] + d) s = 0; else l = 0; }
       }
-    } else if (f === 3) { // the split opens with scroll
-      const gap = .09 * smooth((b + .2) / .25) + .004 * Math.sin(t * .9 + (x > 0 ? 0 : 2) + (y > 0 ? 0 : 1));
-      if (!green) { x += x > 0 ? gap : -gap; y += y > 0 ? gap : -gap; }
     } else { // the block steps along the bytes; each one it leaves has become its character
       if (green) { x += CUR[cj][0]; y += CUR[cj][1]; }
       else if (!SHOW4[i]) s = 0;
@@ -204,6 +251,7 @@ function start() {
     const p = Math.max(0, Math.min(1, scrollY / len));
     sp = sp < 0 ? p : sp + (p - sp) * (1 - Math.pow(.74, f));
     const seg = Math.min(4.9999, sp * 5), k = seg | 0, s = seg - k, m = smooth((s - .15) / .7); // five beats; each morph takes most of its stretch of scroll, so little of it is dead
+    lift = Math.max(0, Math.min(1, lift + (Math.abs(seg - 3) < .04 ? f / 130 : -f / 25)));
     dec = Math.max(0, Math.min(1, dec + (seg > 3.8 && seg < 4.2 ? f / 135 : -f / 25))); cur = dec * UNITS;
     for (cj = 0; cj < BYTES && due(cj + 1) <= cur;) cj++;
     const fa = k, fb = (k + 1) % 5, turn = k & 1 ? -1 : 1;
@@ -244,7 +292,7 @@ function start() {
       PX[i] = x; PY[i] = y; VX[i] = vx; VY[i] = vy; if (vx * vx + vy * vy > vmax) vmax = vx * vx + vy * vy;
       SF[i] += (ts - SF[i]) * .18; LV[i] = tl;
       if (vx * vx + vy * vy < 2) GL[i] = tg < 0 ? HG[i] : tg; // landed: settle
-      else if (!(i + tick & 3)) GL[i] = Math.random() * 16; // travelling: re-roll
+      else if (!(i + tick & 3)) GL[i] = tg === SOLID ? tg : Math.random() * 16; // a bar stays solid as it travels // travelling: re-roll
     }
     bang = false;
     calm = T > 2.5 && vmax < .05 ? calm + 1 : 0; // ponytail: idle = 15fps redraw; drop the threshold if the breathing ever looks stepped
@@ -277,6 +325,18 @@ function start() {
 
     raf = requestAnimationFrame(frame);
   }
+
+  // ---- snap: when a scroll comes to rest between figures, glide to the next one in the direction of travel ----
+  let rest = 0;
+  function settle() {
+    const at = scrollY / len * 5, near = Math.round(at);
+    let k = near === rest && Math.abs(at - rest) > .08 ? rest + Math.sign(at - rest) : near; // a small nudge still moves one figure
+    rest = k = Math.max(0, Math.min(5, k));
+    const y = Math.round(k / 5 * len);
+    if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'smooth' });
+  }
+  if ('onscrollend' in window) addEventListener('scrollend', settle);
+  else { let st = 0; addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(settle, 140); }, { passive: true }); }
 
   size();
   addEventListener('resize', size);
